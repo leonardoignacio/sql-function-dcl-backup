@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal do Engenheiro: Aula 4 - DBA e Segurança</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-black: #121212;
+            --color-dark-grey: #1e1e1e;
+            --color-blue: #0056b3;
+            --color-blue-light: #e0f0ff;
+            --color-orange: #ff7518;
+            --color-orange-hover: #e65c00;
+            --color-white: #ffffff;
+            --color-text-main: #333333;
+            --color-text-muted: #666666;
+            --color-success: #28a745;
+            --color-error: #dc3545;
+            --color-level: #6f42c1;
+            --sidebar-width: 280px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        html { scroll-behavior: smooth; }
+        body { background-color: #f4f7f6; color: var(--color-text-main); display: flex; }
+
+        /* --- SIDEBAR --- */
+        .sidebar { width: var(--sidebar-width); background-color: var(--color-black); color: var(--color-white); height: 100vh; position: fixed; display: flex; flex-direction: column; border-right: 4px solid var(--color-blue); }
+        .sidebar-header { padding: 2rem 1.5rem; background-color: var(--color-dark-grey); border-bottom: 1px solid #333; text-align: center; }
+        .sidebar-header h2 { color: var(--color-orange); font-size: 1.5rem; margin-bottom: 0.5rem; }
+        .sidebar-header p { font-size: 0.85rem; color: #aaa; }
+        .sidebar-menu { list-style: none; padding: 1rem 0; flex-grow: 1; overflow-y: auto; }
+        .sidebar-menu li a { display: block; padding: 0.8rem 1.5rem; color: #ccc; text-decoration: none; font-weight: 600; transition: all 0.3s ease; border-left: 4px solid transparent; font-size: 0.95rem; }
+        .sidebar-menu li a:hover { background-color: var(--color-dark-grey); color: var(--color-white); border-left: 4px solid var(--color-orange); }
+
+        /* --- CONTEÚDO PRINCIPAL --- */
+        .main-content { margin-left: var(--sidebar-width); padding: 3rem 4rem; width: calc(100% - var(--sidebar-width)); max-width: 1200px; }
+        section { background: var(--color-white); padding: 2.5rem; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 3rem; border-top: 5px solid var(--color-blue); }
+        h2.section-title { color: var(--color-blue); font-size: 2rem; margin-bottom: 1.5rem; padding-bottom: 0.5rem; border-bottom: 2px solid #eee; }
+        h3 { color: var(--color-black); margin: 1.5rem 0 1rem; font-size: 1.3rem; border-left: 4px solid var(--color-orange); padding-left: 10px; }
+        .level-badge { display: inline-block; background-color: var(--color-level); color: white; padding: 0.2rem 0.8rem; border-radius: 20px; font-size: 0.9rem; margin-bottom: 1rem; font-weight: 600; }
+        p, ul, ol { font-size: 1.05rem; line-height: 1.7; margin-bottom: 1rem; }
+        ul { padding-left: 1.5rem; }
+        .highlight-en { color: var(--color-blue); font-weight: 600; font-style: italic; }
+
+        /* --- COMPONENTES VISUAIS --- */
+        .alert { background-color: #fff4e6; border-left: 5px solid var(--color-orange); padding: 1.5rem; border-radius: 0 4px 4px 0; margin: 1.5rem 0; }
+        .mission-box { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 1.5rem; margin-bottom: 1.5rem; border-left: 4px solid var(--color-level); }
+        .mission-box h4 { color: var(--color-level); margin-bottom: 0.5rem; }
+        
+        .code-container { position: relative; margin: 1rem 0; border-radius: 6px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .code-header { background-color: #333; color: #aaa; padding: 0.5rem 1rem; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; }
+        .copy-btn { background-color: var(--color-orange); color: var(--color-white); border: none; padding: 0.4rem 0.8rem; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 0.8rem; transition: background 0.2s; }
+        .copy-btn:hover { background-color: var(--color-orange-hover); }
+        pre { background-color: var(--color-dark-grey); color: #d4d4d4; padding: 1.5rem; overflow-x: auto; margin: 0; max-height: 400px; }
+        code { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.95rem; }
+
+        /* --- ACCORDION --- */
+        .accordion { background-color: var(--color-black); color: var(--color-white); cursor: pointer; padding: 1.2rem; width: 100%; border: none; text-align: left; outline: none; font-size: 1.1rem; font-weight: 600; transition: 0.3s; border-radius: 4px; margin-top: 10px; display: flex; justify-content: space-between; }
+        .active, .accordion:hover { background-color: var(--color-blue); }
+        .panel { padding: 0 1.2rem; background-color: var(--color-blue-light); max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; border-left: 3px solid var(--color-blue); margin-bottom: 15px; border-radius: 0 0 4px 4px; }
+
+        /* --- QUIZ STYLES --- */
+        .quiz-question { margin-bottom: 2rem; background: #f9f9f9; padding: 1.5rem; border-radius: 6px; border: 1px solid #e1e1e1; }
+        .quiz-question p { font-weight: 600; margin-bottom: 1rem; }
+        .quiz-options label { display: block; padding: 0.8rem; margin-bottom: 0.5rem; background: #fff; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; transition: background 0.2s; }
+        .quiz-options label:hover { background: #f1f8ff; }
+        .quiz-options input[type="radio"] { margin-right: 10px; }
+        .quiz-btn { background-color: var(--color-blue); color: white; padding: 1rem 2rem; font-size: 1.1rem; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; display: block; margin: 2rem auto 0; transition: background 0.3s; }
+        .quiz-btn:hover { background-color: #004494; }
+        #quiz-result { text-align: center; font-size: 1.5rem; font-weight: 700; margin-top: 2rem; padding: 1.5rem; border-radius: 6px; display: none; }
+        .correct-answer { background-color: #d4edda !important; border-color: var(--color-success) !important; color: #155724; font-weight: bold; }
+        .wrong-answer { background-color: #f8d7da !important; border-color: var(--color-error) !important; color: #721c24; }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; height: auto; position: relative; border-right: none; border-bottom: 4px solid var(--color-blue); }
+            .main-content { margin-left: 0; width: 100%; padding: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>Portal Tech</h2>
+            <p>DBA & Segurança</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="#introducao">1. O Desafio Final</a></li>
+            <li><a href="#conceitos">2. Teoria: Inglês Técnico</a></li>
+            <li><a href="#funcoes">3. Funções Nativas</a></li>
+            <li><a href="#agregacoes">4. Matemática e Negócios</a></li>
+            <li><a href="#dcl">5. Blindagem de Acessos</a></li>
+            <li><a href="#backup-completo">6. Backup/Restore Completo</a></li>
+            <li><a href="#backup-estrutura">7. Backup/Restore de Estrutura</a></li>
+            <li><a href="#retrospectiva">8. Retrospectiva (Q&A)</a></li>
+            <li><a href="#quiz">9. Teste seus Conhecimentos</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        
+        <section id="introducao">
+            <h2 class="section-title">1. O Desafio Final (Sprint 4)</h2>
+            <p>Você chegou ao nível mais alto da engenharia de dados. A escola "GestãoEscolar" está operando a todo vapor. Agora, os diretores exigem relatórios com campos calculados dinâmicos e, o mais importante, cobram garantias de que o sistema é imune a invasões e desastres.</p>
+            <div class="alert">
+                <strong>O Papel do DBA:</strong> Nesta Sprint, você aprenderá a manipular dados em tempo real (Funções), criar usuários de sistema com restrições severas (DCL) e dominar as duas formas de preservação de banco de dados: Cópia de Segurança Completa (Full Backup) e Clonagem de Estrutura (Schema-Only).
+            </div>
+        </section>
+
+        <section id="conceitos">
+            <h2 class="section-title">2. Teoria: Inglês Técnico (Funções, DCL e Admin)</h2>
+            <p>Vamos traduzir as ferramentas avançadas que o SQL Server nos oferece:</p>
+            
+            <h3>Funções Escalares (Processam linha por linha)</h3>
+            <ul>
+                <li><strong><span class="highlight-en">GETDATE()</span> (Pegar Data):</strong> Captura a data e hora exata do servidor.</li>
+                <li><strong><span class="highlight-en">DATEDIFF</span> (Diferença de Data):</strong> Calcula o tempo entre duas datas.</li>
+                <li><strong><span class="highlight-en">SUBSTRING</span> (Sub-texto):</strong> Recorta um pedaço específico de um texto.</li>
+                <li><strong><span class="highlight-en">CHARINDEX</span> (Índice do Caractere):</strong> Encontra a posição numérica de uma letra/espaço.</li>
+            </ul>
+
+            <h3>DCL (Data Control Language - Controle de Acesso)</h3>
+            <ul>
+                <li><strong><span class="highlight-en">GRANT</span> (Conceder):</strong> Dá permissão para um usuário executar uma ação.</li>
+                <li><strong><span class="highlight-en">REVOKE</span> (Revogar):</strong> Remove uma permissão concedida anteriormente.</li>
+                <li><strong><span class="highlight-en">DENY</span> (Negar):</strong> Bloqueio absoluto; impede uma ação explicitamente.</li>
+            </ul>
+
+            <h3>Comandos de Administração (DBA)</h3>
+            <ul>
+                <li><strong><span class="highlight-en">BACKUP DATABASE</span>:</strong> Empacota a estrutura e os dados em um arquivo físico <code>.bak</code>.</li>
+                <li><strong><span class="highlight-en">RESTORE DATABASE</span>:</strong> Sobrescreve o banco de dados atual com a cópia de segurança.</li>
+                <li><strong><span class="highlight-en">SINGLE_USER</span> (Usuário Único):</strong> Um modo de segurança que derruba conexões de terceiros.</li>
+            </ul>
+        </section>
+
+        <section id="funcoes">
+            <h2 class="section-title">3. Funções Nativas: Inteligência em Tempo Real</h2>
+            <p>Utilizamos <strong>Funções Escalares</strong> e <strong>Funções Agregadas</strong> para gerar informações que não estão salvas fisicamente nas tabelas.</p>
+
+            <div class="mission-box">
+                <h4>Missão 1: DATEDIFF (Calculando a Idade)</h4>
+                <p>Nós não armazenamos a idade, armazenamos a data de nascimento. Vamos pedir ao banco para calcular a diferença em anos (<span class="highlight-en">YEAR</span>) entre o nascimento e a data exata de hoje (<span class="highlight-en">GETDATE()</span>).</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 1</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT 
+    matricula, nome, data_nascimento,
+    DATEDIFF(YEAR, data_nascimento, GETDATE()) AS idade_aproximada
+FROM ALUNO
+ORDER BY idade_aproximada DESC;</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 2: Manipulação de Textos (Primeiro Nome)</h4>
+                <p>O Marketing precisa apenas do Primeiro Nome. O SQL localiza o primeiro "espaço" usando <code>CHARINDEX</code>, e recorta o texto até lá usando <code>SUBSTRING</code>.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 2</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT 
+    nome AS Nome_Completo,
+    SUBSTRING(nome, 1, CHARINDEX(' ', nome + ' ') - 1) AS Primeiro_Nome
+FROM ALUNO;</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <section id="agregacoes">
+            <h2 class="section-title">4. Matemática e Regras de Negócio Avançadas</h2>
+
+            <div class="mission-box">
+                <h4>Missão 3: Produtividade do Docente</h4>
+                <p>Quantas turmas os professores assumiram no ano de 2027? Precisamos cruzar Docente e Turma, filtrar o ano e contar as turmas (<code>COUNT</code>).</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 3</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT 
+    D.nome AS Professor, 
+    COUNT(T.id) AS Turmas_Assumidas
+FROM DOCENTE D
+INNER JOIN TURMA T ON D.id = T.docente_id
+WHERE T.ano_semestre LIKE '2027%'
+GROUP BY D.nome
+ORDER BY Turmas_Assumidas DESC;</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 4: Carga Horária Concluída</h4>
+                <p>Qual o total de horas que cada aluno já <strong>concluiu</strong>? A Regra de Negócio diz: só contabiliza as horas se o aluno foi aprovado (nota >= 7.0). O filtro <code>WHERE</code> deve acontecer ANTES de somar (<code>SUM</code>).</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 4</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT 
+    A.nome AS Aluno, 
+    SUM(C.carga_horaria) AS Horas_Concluidas
+FROM ALUNO A
+INNER JOIN ALUNO_TURMA M ON A.id = M.aluno_id
+INNER JOIN TURMA T ON M.turma_id = T.id
+INNER JOIN CURSO C ON T.curso_id = C.id
+WHERE M.nota >= 7.0
+GROUP BY A.nome
+ORDER BY Horas_Concluidas DESC;</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <section id="dcl">
+            <h2 class="section-title">5. A Blindagem de Acessos (DCL)</h2>
+            <div align="center">
+                
+            </div>
+            <p>O princípio da segurança é o "Menor Privilégio Possível". Uma aplicação não deve ter poder além do necessário.</p>
+
+            <div class="mission-box">
+                <h4>Missão 5: Criando Identidades (Login e User)</h4>
+                <p>O <strong>Login</strong> autentica no Servidor (master). O <strong>User</strong> permite acessar os dados do nosso banco específico.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - CREATE LOGIN/USER</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>USE master;
+GO
+CREATE LOGIN app_backend WITH PASSWORD = 'SenhaSuperForte123!';
+GO
+
+USE GestaoEscolar;
+GO
+CREATE USER usr_app FOR LOGIN app_backend;
+GO</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 6: Concedendo Permissões (GRANT)</h4>
+                <p>A aplicação precisa ler e inserir alunos. Nós escolhemos exatamente o que ela pode fazer.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - GRANT</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>GRANT SELECT, INSERT, UPDATE ON ALUNO TO usr_app;
+GRANT SELECT, INSERT, UPDATE ON ALUNO_TURMA TO usr_app;
+GRANT SELECT ON CURSO TO usr_app; -- Apenas leitura em Cursos!
+GO</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 7: Removendo Poderes (REVOKE e DENY)</h4>
+                <p>Descobrimos um bug e precisamos impedir a aplicação de alterar notas imediatamente!</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - REVOKE / DENY</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>-- Remove a permissão de UPDATE dada anteriormente
+REVOKE UPDATE ON ALUNO_TURMA FROM usr_app;
+
+-- Garante de forma absoluta que este usuário não pode apagar registros
+DENY DELETE ON ALUNO TO usr_app;
+GO</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <section id="backup-completo">
+            <h2 class="section-title">6. DBA: Backup & Restore COMPLETO</h2>
+            <p>O Backup Full cria um arquivo físico binário (<code>.bak</code>) contendo 100% das <strong>Tabelas + Dados</strong>. É a salvação em caso de desastres.</p>
+            <div class="alert">
+                <strong>Atenção ao Diretório:</strong> O destino (<code>C:\Backups\</code>) precisa existir no servidor. Crie esta pasta no seu Windows antes de rodar!
+            </div>
+            
+            <div class="mission-box">
+                <h4>Missão 8: A Cópia de Segurança e o Desastre</h3>
+                <p>A "fotografia" do banco será salva no seu HD. Para restaurar, derrubamos os usuários ativos (<code>SINGLE_USER</code>) e sobrescrevemos o banco.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Backup e Restore Full</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>-- 1. SALVANDO OS DADOS E A ESTRUTURA
+BACKUP DATABASE GestaoEscolar
+TO DISK = 'C:\Backups\GestaoEscolar_Full.bak'
+WITH FORMAT, INIT;
+GO
+
+-- 2. RESTAURANDO OS DADOS (Em caso de falha crítica)
+USE master;
+GO
+-- Derruba conexões para destravar o banco
+ALTER DATABASE GestaoEscolar SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+GO
+-- Sobrescreve com a foto do passado
+RESTORE DATABASE GestaoEscolar FROM DISK = 'C:\Backups\GestaoEscolar_Full.bak' WITH REPLACE;
+GO
+-- Libera acesso novamente
+ALTER DATABASE GestaoEscolar SET MULTI_USER;
+GO</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <section id="backup-estrutura">
+            <h2 class="section-title">7. DBA: Clonagem de ESTRUTURA (Schema-Only)</h2>
+            <p>A equipe de desenvolvimento precisa de um banco vazio para testes. Por conta da <strong>LGPD</strong>, eles não podem ter o arquivo <code>.bak</code> cheio de dados reais dos alunos. O SGBD não tem um comando nativo de "Backup Sem Dados", então nós extraímos o código DDL na interface gráfica.</p>
+            <div align="center">
+                
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 9: Extraindo e "Restaurando" apenas a Estrutura</h4>
+                <p><strong>1. Para fazer o "Backup" da estrutura (No SSMS):</strong><br>
+                Botão direito em GestaoEscolar > Tasks > Generate Scripts > Advanced > <em>Types of data to script: Schema Only</em>. Isso gera um arquivo <code>.sql</code> cheio de comandos CREATE.</p>
+                
+                <p><strong>2. Para fazer o "Restore" (Criando o ambiente Dev):</strong><br>
+                Nós criamos um banco novo e executamos aquele script gerado lá dentro.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Restore Schema Only</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>-- 1. Criamos a "casca" do novo banco de desenvolvimento
+CREATE DATABASE GestaoEscolar_Dev;
+GO
+USE GestaoEscolar_Dev;
+GO
+
+-- 2. Aqui o DBA colaria todo o script DDL gerado pelo processo acima. Exemplo:
+CREATE TABLE ALUNO ( id INT IDENTITY(1,1) PRIMARY KEY, nome NVARCHAR(100) );
+CREATE TABLE CURSO ( id INT IDENTITY(1,1) PRIMARY KEY, nome NVARCHAR(100) );
+-- O banco nasceu idêntico ao de produção, porém totalmente VAZIO!
+GO</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <section id="retrospectiva">
+            <h2 class="section-title">8. Retrospectiva (Q&A)</h2>
+            <button class="accordion">Qual a diferença prática entre um Backup Full e clonar a estrutura (Schema-Only)? <span>+</span></button>
+            <div class="panel"><p>O <strong>Backup Full</strong> (.bak) é uma cópia binária que salva as "paredes" do banco e todos os "móveis e pessoas" (dados) dentro dele, ideal para recuperação de desastres reais. A clonagem <strong>Schema-Only</strong> gera apenas um script de texto (DDL) com as "paredes" vazias, muito útil para criar ambientes de desenvolvimento sem vazar dados sensíveis dos alunos (preservando a LGPD).</p></div>
+
+            <button class="accordion">Por que não calculamos a idade do aluno e salvamos direto na tabela com um comando INSERT? <span>+</span></button>
+            <div class="panel"><p>Porque a idade é um dado mutável. Se salvarmos "18 anos" hoje, ano que vem o dado estará defasado e incorreto. Ao salvarmos a data de nascimento e usarmos a função escalar <code>DATEDIFF</code>, o banco sempre calculará a idade exata em tempo real no momento em que o relatório for gerado, garantindo 100% de precisão.</p></div>
+
+            <button class="accordion">Qual a diferença entre REVOKE e DENY na DCL? <span>+</span></button>
+            <div class="panel"><p>O <code>REVOKE</code> apenas retira uma permissão que foi dada diretamente ao usuário (anula um GRANT anterior). O <code>DENY</code> é um bloqueio absoluto de segurança: ele impede a ação explicitamente, mesmo que o usuário faça parte de um grupo administrativo que tenha aquela permissão concedida.</p></div>
+        </section>
+
+        <section id="quiz">
+            <h2 class="section-title">9. Teste seus Conhecimentos de DBA</h2>
+            <p>Chegou a hora de validar seus superpoderes finais focados nesta aula. Clique em "Verificar Respostas" ao terminar.</p>
+
+            <form id="quizForm">
+                <div class="quiz-question" data-question="1">
+                    <p>1. Qual função utilizamos no SQL Server para descobrir a idade exata de um aluno calculando o espaço entre duas datas?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q1" value="wrong"> SUBSTRING</label>
+                        <label><input type="radio" name="q1" value="correct"> DATEDIFF</label>
+                        <label><input type="radio" name="q1" value="wrong"> GETDATE()</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="2">
+                    <p>2. Qual a principal diferença matemática entre as funções SUM() e COUNT()?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q2" value="wrong"> COUNT soma os valores numéricos de uma coluna, SUM conta quantas linhas existem.</label>
+                        <label><input type="radio" name="q2" value="correct"> SUM soma os valores numéricos (ex: 5 + 5 = 10), COUNT conta a quantidade de registros/linhas físicas.</label>
+                        <label><input type="radio" name="q2" value="wrong"> Ambas fazem a mesma coisa.</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="3">
+                    <p>3. O subconjunto da linguagem focado na segurança (DCL) significa:</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q3" value="wrong"> Data Create Language</label>
+                        <label><input type="radio" name="q3" value="correct"> Data Control Language</label>
+                        <label><input type="radio" name="q3" value="wrong"> Data Commit Logic</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="4">
+                    <p>4. Se precisarmos que a aplicação web possa escrever novos dados na tabela de ALUNO, utilizamos o comando:</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q4" value="correct"> GRANT INSERT ON ALUNO TO usr_app;</label>
+                        <label><input type="radio" name="q4" value="wrong"> REVOKE INSERT ON ALUNO;</label>
+                        <label><input type="radio" name="q4" value="wrong"> CREATE PRIVILEGE INSERT;</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="5">
+                    <p>5. Para remover imediatamente o poder de atualizar dados (UPDATE) de um usuário, executamos o comando:</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q5" value="wrong"> DROP UPDATE</label>
+                        <label><input type="radio" name="q5" value="correct"> REVOKE UPDATE</label>
+                        <label><input type="radio" name="q5" value="wrong"> ROLLBACK UPDATE</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="6">
+                    <p>6. O comando BACKUP DATABASE gera um arquivo físico. Qual é a extensão padrão gerada no SQL Server?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q6" value="correct"> .bak</label>
+                        <label><input type="radio" name="q6" value="wrong"> .sql</label>
+                        <label><input type="radio" name="q6" value="wrong"> .db</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="7">
+                    <p>7. Por que precisamos executar o comando "ALTER DATABASE SET SINGLE_USER" antes de um RESTORE de Backup Full?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q7" value="correct"> Para forçar a desconexão de todos os outros usuários e aplicações, destravando o arquivo do banco no disco.</label>
+                        <label><input type="radio" name="q7" value="wrong"> Para acelerar a velocidade da restauração no HD.</label>
+                        <label><input type="radio" name="q7" value="wrong"> Para gerar o log de segurança.</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="8">
+                    <p>8. Se você usar a interface visual do SSMS para "Gerar Scripts" escolhendo a opção "Schema Only" (Apenas esquema), o que será exportado?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q8" value="wrong"> Todos os registros da tabela de alunos.</label>
+                        <label><input type="radio" name="q8" value="correct"> Apenas o código DDL (CREATE TABLE) com a estrutura vazia do banco, muito útil para ambientes de desenvolvimento.</label>
+                        <label><input type="radio" name="q8" value="wrong"> As permissões de DCL e senhas.</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="9">
+                    <p>9. A função escalar CHARINDEX é utilizada pelos DBAs para:</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q9" value="wrong"> Contar quantos caracteres existem em um texto.</label>
+                        <label><input type="radio" name="q9" value="correct"> Encontrar a posição numérica (índice) onde um caractere específico aparece pela primeira vez em um texto.</label>
+                        <label><input type="radio" name="q9" value="wrong"> Deletar letras de uma palavra.</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="10">
+                    <p>10. O que o parâmetro "WITH REPLACE" faz durante o comando RESTORE de um backup .bak?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q10" value="wrong"> Mescla os dados antigos com os novos.</label>
+                        <label><input type="radio" name="q10" value="correct"> Força o servidor a sobrescrever e destruir completamente o banco atual para substituí-lo pela cópia do backup.</label>
+                        <label><input type="radio" name="q10" value="wrong"> Impede a perda de dados.</label>
+                    </div>
+                </div>
+
+                <button type="button" class="quiz-btn" onclick="avaliarQuiz()">Verificar Respostas</button>
+                <div id="quiz-result"></div>
+            </form>
+        </section>
+
+    </main>
+
+    <script>
+        function copyCode(button) {
+            const preElement = button.parentElement.nextElementSibling;
+            const textToCopy = preElement.innerText;
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                const originalText = button.innerText;
+                button.innerText = '✓ Copiado';
+                button.style.backgroundColor = '#28a745'; 
+                setTimeout(() => {
+                    button.innerText = originalText;
+                    button.style.backgroundColor = 'var(--color-orange)';
+                }, 2000);
+            });
+        }
+
+        var acc = document.getElementsByClassName("accordion");
+        for (let i = 0; i < acc.length; i++) {
+            acc[i].addEventListener("click", function() {
+                this.classList.toggle("active");
+                var panel = this.nextElementSibling;
+                var icon = this.querySelector('span');
+                if (panel.style.maxHeight) {
+                    panel.style.maxHeight = null;
+                    icon.innerText = "+";
+                } else {
+                    panel.style.maxHeight = panel.scrollHeight + "px";
+                    icon.innerText = "-";
+                } 
+            });
+        }
+
+        function avaliarQuiz() {
+            const form = document.getElementById('quizForm');
+            const questions = document.querySelectorAll('.quiz-question');
+            let acertos = 0;
+            let total = questions.length;
+
+            questions.forEach((q, index) => {
+                const labels = q.querySelectorAll('label');
+                const radios = q.querySelectorAll('input[type="radio"]');
+                let respondida = false;
+
+                labels.forEach(l => l.classList.remove('correct-answer', 'wrong-answer'));
+
+                radios.forEach((radio, i) => {
+                    if (radio.checked) {
+                        respondida = true;
+                        if (radio.value === 'correct') {
+                            acertos++;
+                            labels[i].classList.add('correct-answer');
+                        } else {
+                            labels[i].classList.add('wrong-answer');
+                            radios.forEach((r, j) => {
+                                if(r.value === 'correct') labels[j].classList.add('correct-answer');
+                            });
+                        }
+                    }
+                });
+
+                if (!respondida) {
+                    radios.forEach((r, j) => {
+                        if(r.value === 'correct') labels[j].classList.add('correct-answer');
+                    });
+                }
+            });
+
+            const resultDiv = document.getElementById('quiz-result');
+            resultDiv.style.display = 'block';
+            let percentage = (acertos / total) * 100;
+            
+            if (percentage === 100) {
+                resultDiv.style.backgroundColor = '#d4edda';
+                resultDiv.style.color = '#155724';
+                resultDiv.innerHTML = `🏆 DBA MASTER! Você gabaritou a Aula 4 com ${acertos} de ${total} acertos (${percentage}%). O sistema está seguro nas suas mãos!`;
+            } else if (percentage >= 70) {
+                resultDiv.style.backgroundColor = '#fff3cd';
+                resultDiv.style.color = '#856404';
+                resultDiv.innerHTML = `👍 Muito bom, Engenheiro! Acertos: ${acertos}/${total} (${percentage}%).`;
+            } else {
+                resultDiv.style.backgroundColor = '#f8d7da';
+                resultDiv.style.color = '#721c24';
+                resultDiv.innerHTML = `📚 Cuidado com a produção! Você acertou ${acertos}/${total} (${percentage}%). Revise os conceitos!`;
+            }
+        }
+    </script>
+</body>
+</html>
